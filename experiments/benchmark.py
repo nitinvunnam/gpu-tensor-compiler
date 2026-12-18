@@ -9,8 +9,7 @@ def benchmark(N, BLOCK_SIZE, num_warps):
 
     grid = (triton.cdiv(N, BLOCK_SIZE),)
 
-    ms = triton.testing.do_bench(lambda: vector_add_kernel[grid]( a, b, c, N, BLOCK_SIZE,num_warps=num_warps)
-    )
+    ms = triton.testing.do_bench(lambda: vector_add_kernel[grid]( a, b, c, N, BLOCK_SIZE,num_warps=num_warps))
 
     giga_second = 10 ** 9
     mem_bandwidth = (12*N)/((ms/1000) * giga_second)

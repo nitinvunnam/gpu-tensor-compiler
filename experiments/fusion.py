@@ -62,6 +62,29 @@ def unfused(a, b, c, BLOCK_SIZE, num_warps):
 
     return y
 
+@triton.jit
+def fused_kernel(A, B, C, Y, N, BLOCK_SIZE: tl.constexpr):
+    pid = tl.program_id(0)
+    offsets = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    mask = offsets < N
+
+    a = tl.load(A + offsets, mask=mask,other=0)
+    b = tl.load(B + offsets, mask=mask,other=0)
+    c = tl.load(C + offsets, mask=mask,other=0)
+
+    y = tl.maximum(a*b+c, 0.0)
+
+    tl.store(Y + offsets, y, mask=mask)
+
+def fused(a, b, c, BLOCK_SIZE, num_warps):
+    N = a.numel()
+    y = torch.empty_like(a)
+    grid = (triton.cdiv(N, BLOCK_SIZE),)
+
+    fused_kernel[grid](a, b, c, y, N, BLOCK_SIZE, num_warps=num_warps)
+
+    return y
+
 if __name__ == "__main__":
     N = 100003
     a = torch.randn(N, device="cuda")
@@ -76,3 +99,11 @@ if __name__ == "__main__":
     print("Correctness test passed!")
     print("PyTorch:", expected[:5])
     print("Triton:", actual[:5])
+
+    fused_output = fused(a, b, c, 256, 4)
+
+    torch.testing.assert_close(fused_output, expected)
+    torch.testing.assert_close(fused_output, actual)
+
+    print("Fused correctness test passed!")
+    print("Fused:", fused_output[:5])
