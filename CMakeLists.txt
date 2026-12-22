@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON) #dont fall back to older standard of C++
 add_executable(compiler_test
     compiler/src/main.cpp
     compiler/src/ir.cpp
+    compiler/src/analysis.cpp
 ) #tells Cmake to make an executable called compiler_test by compiling and linking the source files main.cpp and ir.cpp
 
 target_include_directories(compiler_test PRIVATE
