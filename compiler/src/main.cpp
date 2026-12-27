@@ -2,6 +2,7 @@
 #include "analysis.hpp"
 #include <iostream>
 #include "fusion.hpp"
+#include "codegen.hpp"
 
 void printGroups(const std::vector<FusionGroup>& groups){
     for (const FusionGroup& group : groups) {
@@ -134,6 +135,8 @@ int main() {
         printGroups(groups);
         printInputs(groups);
         printOutputs(groups);
+        std::string result = generateKernel(g, groups[0]);
+        std::cout << result;
     }
 
     // Test 2: Branching graph
@@ -154,6 +157,8 @@ int main() {
         printGroups(groups);
         printInputs(groups);
         printOutputs(groups);
+        std::string result = generateModule(g, groups);
+        std::cout << result;
     }
 
     // Test 3: Independent operations
@@ -234,6 +239,7 @@ int main() {
         printInputs(groups);
         printOutputs(groups);
     }
+    
 
     return 0;
 }  
