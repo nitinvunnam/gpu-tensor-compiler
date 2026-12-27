@@ -1,5 +1,4 @@
 #include "fusion.hpp"
-#include "fusion.hpp"
 #include "analysis.hpp"
 #include <algorithm>
 #include <unordered_set>
