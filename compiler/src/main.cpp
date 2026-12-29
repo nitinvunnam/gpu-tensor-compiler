@@ -3,6 +3,7 @@
 #include <iostream>
 #include "fusion.hpp"
 #include "codegen.hpp"
+#include <fstream>
 
 void printGroups(const std::vector<FusionGroup>& groups){
     for (const FusionGroup& group : groups) {
@@ -135,7 +136,14 @@ int main() {
         printGroups(groups);
         printInputs(groups);
         printOutputs(groups);
-        std::string result = generateKernel(g, groups[0]);
+        std::string result = generateModule(g, groups);
+        std::ofstream file("generated_kernels.py");
+        if(!file.is_open()){
+            std::cerr << "Failed to open file\n";
+            return 1;
+        }
+        file << result;
+        file.close();
         std::cout << result;
     }
 
@@ -158,6 +166,13 @@ int main() {
         printInputs(groups);
         printOutputs(groups);
         std::string result = generateModule(g, groups);
+        std::ofstream file("generated_kernels2.py");
+        if(!file.is_open()){
+            std::cerr << "Failed to open file\n";
+            return 1;
+        }
+        file << result;
+        file.close();
         std::cout << result;
     }
 
