@@ -119,3 +119,26 @@ std::vector<FusionGroup> greedyFusion(const Graph& graph){
     }
     return groups;
 }
+
+std::vector<FusionGroup> unfusedPlan(const Graph& graph){
+    std::vector<FusionGroup> groups;
+    std::vector<int> ordering = topologicalOrder(graph);
+    for(int nodeID : ordering){
+        const Node& node = graph.getNode(nodeID);
+        if(isElementwise(node.op)){
+            FusionGroup group{};
+            group.id = groups.size();
+            group.operations.push_back(nodeID);
+            std::unordered_set<int> seen;
+            for(int input : node.inputs){
+                if(!seen.count(input)){
+                    group.inputs.push_back(input);
+                    seen.insert(input);
+                }
+            }
+            group.outputs.push_back(nodeID);
+            groups.push_back(group);
+        }
+    }
+    return groups;
+}

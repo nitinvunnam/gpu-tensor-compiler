@@ -2,6 +2,7 @@
 
 #include <vector>
 #include "ir.hpp"
+#include "hardware.hpp"
 
 struct FusionGroup{
     int id;
@@ -15,3 +16,5 @@ bool isElementwise(OpType op); //function determines if an operation performs in
 bool canFuse(const Graph& graph, int producerId, int consumerId, const std::vector<int>& useCounts); //determine if producer can be fused into consumer
 
 std::vector<FusionGroup> greedyFusion(const Graph& graph);
+
+std::vector<FusionGroup> unfusedPlan(const Graph& graph);
