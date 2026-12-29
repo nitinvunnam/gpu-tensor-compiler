@@ -11,6 +11,8 @@ add_executable(compiler_test
     compiler/src/analysis.cpp
     compiler/src/fusion.cpp
     compiler/src/codegen.cpp
+    compiler/src/hardware.cpp
+    compiler/src/cost_model.cpp
 ) #tells Cmake to make an executable called compiler_test by compiling and linking the source files main.cpp and ir.cpp
 
 target_include_directories(compiler_test PRIVATE
