@@ -37,3 +37,6 @@ double estimateOccupancy(const Graph& graph, const FusionGroup& group, const Har
 double estimateOccupancyEfficiency(const Graph& graph, const FusionGroup& group, const HardwareConfig& hardware, int blockSize, int numWarps);
 //efficency function to see efficiency of low occupancy of fusing and if fusing is even profitable b/c of such low occupancy
 //help us make a decision whether to fuse or not
+
+double estimateGridUtilization(const Graph& graph, const FusionGroup& group, const HardwareConfig& hardware, int blockSize);
+//how many SMs can max be utilized

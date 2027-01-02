@@ -71,17 +71,19 @@ double estimateComputeTime(const Graph& graph, const FusionGroup& group, const H
 }
 
 double estimateKernelTime(const Graph& graph, const FusionGroup& group, const HardwareConfig& hardware, int blockSize, int numWarps){
-    //Tkernel = Tlaunch + (max(Tmemory, Tcompute)/efficiency)) divide by efficiency b/c lower eff means GPU processes less work per second so it takes longer to complete work
+    //Tkernel = Tlaunch + (max(Tmemory, Tcompute)/(efficiency * grid utilization)) 
+    //divide by efficiency * grid utilization b/c lower eff and grid util means GPU processes less work per second so it takes longer to complete work
 
     double memoryTime = estimateMemoryTime(graph, group, hardware);
     double computeTime = estimateComputeTime(graph, group, hardware);
     double efficiency = estimateOccupancyEfficiency(graph, group, hardware, blockSize, numWarps);
+    double gridUtilization = estimateGridUtilization(graph, group, hardware, blockSize);
 
-    if(efficiency <= 0){
+    if(efficiency <= 0 || gridUtilization <= 0){
         return std::numeric_limits<double>::infinity(); //any configuarion with infinite estiamted exec time will lose to finite one
     }
 
-    return hardware.launchOverhead + (std::max(memoryTime, computeTime)/efficiency);
+    return hardware.launchOverhead + (std::max(memoryTime, computeTime)/(efficiency * gridUtilization));
 }
 
 double estimateGraphTime(const Graph& graph, const std::vector<FusionGroup>& groups, const HardwareConfig& hardware, int blockSize, int numWarps){
@@ -164,4 +166,15 @@ double estimateOccupancyEfficiency(const Graph& graph, const FusionGroup& group,
     double efficiency = std::min(1.0, occupancy * 2);
     return efficiency;
     //initially assuming that 50% occupancy provides enough active warps to saturate GPU throughput. will refine throguh benchmarking
+}
+
+double estimateGridUtilization(const Graph& graph, const FusionGroup& group, const HardwareConfig& hardware, int blockSize){
+    const Node& node = graph.getNode(group.inputs[0]);
+    std::int64_t elements = computeNumElements(node);
+
+    int launchedBlocks = (elements + blockSize - 1)/blockSize;
+
+    double activeSMs = static_cast<double>(launchedBlocks)/hardware.numSMs;
+
+    return std::min(activeSMs, 1.0);
 }
