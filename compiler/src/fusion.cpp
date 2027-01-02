@@ -2,6 +2,8 @@
 #include "analysis.hpp"
 #include <algorithm>
 #include <unordered_set>
+#include "cost_model.hpp"
+#include "scheduler.hpp"
 
 
 bool isElementwise(OpType op){
@@ -140,5 +142,96 @@ std::vector<FusionGroup> unfusedPlan(const Graph& graph){
             groups.push_back(group);
         }
     }
+    return groups;
+}
+
+FusionGroup mergeGroups(const Graph& graph, const FusionGroup& producer, const FusionGroup& consumer){
+    FusionGroup merged{};
+    merged.id = consumer.id;
+    for(int operation : producer.operations){
+        merged.operations.push_back(operation);
+    }
+    for(int operation : consumer.operations){
+        merged.operations.push_back(operation);
+    }
+    std::sort(merged.operations.begin(), merged.operations.end());
+    std::unordered_set<int> internalOps(merged.operations.begin(), merged.operations.end());    
+    std::unordered_set<int> seen;
+    for(int input : producer.inputs){
+        if(!seen.count(input) && !internalOps.count(input)){
+            merged.inputs.push_back(input);
+            seen.insert(input);
+        }
+    }
+    for(int input : consumer.inputs){
+        if(!seen.count(input) && !internalOps.count(input)){
+            merged.inputs.push_back(input);
+            seen.insert(input);
+        }
+    }
+    
+    std::vector<std::vector<int>> consumers = computeConsumers(graph);
+    for(int operation : merged.operations){
+        if(consumers[operation].empty()){
+            merged.outputs.push_back(operation);
+            continue;
+        }
+        for(int consumer : consumers[operation]){
+            if(!internalOps.count(consumer)){
+                merged.outputs.push_back(operation);
+                break;
+            }
+        }         
+    }   
+
+    return merged;
+
+}
+
+bool isFusionProfitable(const Graph& graph, const FusionGroup& producer, const FusionGroup& consumer, const FusionGroup& merged, const HardwareConfig& hardware){
+    ScheduleConfig producerConfig = selectBestSchedule(graph, producer, hardware);
+    ScheduleConfig consumerConfig = selectBestSchedule(graph, consumer, hardware);
+    ScheduleConfig mergedConfig = selectBestSchedule(graph, merged, hardware);
+
+    return (mergedConfig.estimatedTime < producerConfig.estimatedTime + consumerConfig.estimatedTime);
+  
+}
+
+std::vector<FusionGroup> costAwareFusion(const Graph& graph, const HardwareConfig& hardware){
+    std::vector<FusionGroup> groups = unfusedPlan(graph);
+    std::vector<int> useCounts = computeUseCounts(graph);
+
+    int n = groups.size();
+
+    for(int i = n-1; i >=0; i--){
+        for(int j = i-1; j>=0; j--){            
+        bool dependency = false;
+            for(int producerID : groups[j].outputs){
+                for(int consumerID : groups[i].operations){
+                    if(canFuse(graph, producerID, consumerID, useCounts)){
+                        dependency = true;
+                        break;
+                    }
+                }
+                if(dependency){
+                    break;
+                }
+            }
+            if(!dependency){
+                continue;
+            }
+            FusionGroup merged = mergeGroups(graph, groups[j], groups[i]);
+            if(isFusionProfitable(graph, groups[j], groups[i], merged, hardware)){
+                groups[i] = merged;
+                groups.erase(groups.begin() + j);
+                i--;
+                j=i;
+            }
+        }
+    }
+    for(int k = 0; k < groups.size(); k++){
+        groups[k].id = k;
+    }
+
     return groups;
 }

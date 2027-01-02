@@ -18,3 +18,9 @@ bool canFuse(const Graph& graph, int producerId, int consumerId, const std::vect
 std::vector<FusionGroup> greedyFusion(const Graph& graph);
 
 std::vector<FusionGroup> unfusedPlan(const Graph& graph);
+
+FusionGroup mergeGroups(const Graph& graph, const FusionGroup& producer, const FusionGroup& consumer);
+
+bool isFusionProfitable(const Graph& graph, const FusionGroup& producer, const FusionGroup& consumer, const FusionGroup& merged, const HardwareConfig& hardware);
+
+std::vector<FusionGroup> costAwareFusion(const Graph& graph, const HardwareConfig& hardware);
